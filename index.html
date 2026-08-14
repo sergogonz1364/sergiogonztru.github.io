@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sergio Gonzalez — Portfolio</title>
+<meta name="description" content="Sergio Gonzalez — Electrical & Electronics Engineering student at the University of Florida. Oscillator and resonator circuit research, coursework, and contact.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0b0f0d;
+    --bg-panel: #121815;
+    --bg-panel-2: #17201c;
+    --copper: #e3a64a;
+    --copper-dim: #8a672f;
+    --signal: #6fe7dd;
+    --text: #edeae2;
+    --text-dim: #8b958e;
+    --line: rgba(237,234,226,0.09);
+    --radius: 6px;
+    --ease: cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ margin:0; padding:0; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .bg-glow{
+    content:'';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 900px 600px at 15% 0%, rgba(227,166,74,0.07), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 60%, rgba(111,231,221,0.05), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+  }
+
+  .scanline{
+    position: fixed;
+    left: 0; right: 0;
+    height: 140px;
+    top: -140px;
+    background: linear-gradient(180deg, transparent, rgba(111,231,221,0.035), transparent);
+    pointer-events: none;
+    z-index: 3;
+    mix-blend-mode: screen;
+    animation: scan 9s linear infinite;
+  }
+  @keyframes scan{
+    0%{ transform: translateY(0); }
+    100%{ transform: translateY(calc(100vh + 280px)); }
+  }
+
+  .cursor-glow{
+    position: fixed;
+    top: 0; left: 0;
+    width: 360px; height: 360px;
+    margin: -180px 0 0 -180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(227,166,74,0.11), transparent 70%);
+    pointer-events: none;
+    z-index: 5;
+    mix-blend-mode: screen;
+    will-change: transform;
+  }
+
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; margin:0; letter-spacing:-0.01em; }
+
+  .mono{ font-family:'IBM Plex Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--copper);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .eyebrow::before{ content:''; width: 20px; height: 1px; background: var(--copper); display: inline-block; }
+
+  main{ position: relative; z-index: 1; }
+
+  .section{
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 100px 10vw 100px calc(10vw + 56px);
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .section:last-child{ border-bottom: none; }
+
+  /* ---------- trace rail ---------- */
+  .trace-rail{
+    position: fixed;
+    left: 34px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: min(60vh, 520px);
+    width: 30px;
+    z-index: 40;
+  }
+  .trace-track{ position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--line); }
+  .trace-fill{
+    position: absolute; left: 50%; top: 0; width: 2px; height: 0%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, var(--copper), var(--copper-dim));
+    box-shadow: 0 0 8px rgba(227,166,74,0.6);
+    transition: height 0.08s linear;
+  }
+  .trace-pulse{
+    position: absolute; left: 50%; top: 0%; width: 8px; height: 8px;
+    margin-left: -4px; margin-top: -4px;
+    border-radius: 50%;
+    background: var(--copper);
+    box-shadow: 0 0 10px 2px rgba(227,166,74,0.85);
+    transition: top 0.08s linear;
+  }
+  .trace-node{
+    position: absolute; left: 50%; width: 13px; height: 13px;
+    margin-left: -6.5px; margin-top: -6.5px;
+    border-radius: 50%;
+    background: var(--bg-panel);
+    border: 2px solid var(--text-dim);
+    cursor: pointer;
+    padding: 0;
+    transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background .3s var(--ease);
+  }
+  .trace-node:hover{ border-color: var(--signal); }
+  .trace-node.active{ border-color: var(--signal); background: var(--signal); box-shadow: 0 0 12px 2px rgba(111,231,221,0.7); }
+  .trace-node .node-label{
+    position: absolute; left: 24px; top: 50%; transform: translateY(-50%);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 0.14em; color: var(--text-dim);
+    white-space: nowrap; opacity: 0;
+    transition: opacity .25s var(--ease);
+    pointer-events: none;
+  }
+  .trace-node:hover .node-label, .trace-node.active .node-label{ opacity: 1; color: var(--text); }
+
+  .mobile-progress{ display: none; }
+
+  @media (max-width: 860px){
+    .trace-rail{ display: none; }
+    .mobile-progress{ display: block; position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--line); z-index: 40; }
+    .mobile-progress-fill{ height: 100%; width: 0%; background: linear-gradient(90deg, var(--copper), var(--signal)); }
+    .section{ padding: 90px 7vw; }
+    .cursor-glow{ display: none; }
+  }
+
+  /* ---------- reveal ---------- */
+  .reveal{ opacity: 0; transform: translateY(28px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+  .reveal.in-view{ opacity: 1; transform: translateY(0); }
+  .reveal.d1{ transition-delay: .08s; }
+  .reveal.d2{ transition-delay: .16s; }
+  .reveal.d3{ transition-delay: .24s; }
+  .reveal.d4{ transition-delay: .32s; }
+
+  /* ---------- hero ---------- */
+  .hero{ justify-content: center; overflow: hidden; }
+  .hero-canvas{ position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .8; }
+  .hero-content{ position: relative; z-index: 2; }
+
+  .boot-line{ font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--signal); opacity: 0; margin-bottom: 6px; letter-spacing: 0.08em; }
+  .boot-line.show{ animation: bootIn .5s var(--ease) forwards; }
+  @keyframes bootIn{ from{opacity:0; transform: translateX(-6px);} to{opacity:1; transform:translateX(0);} }
+
+  .hero h1{ font-size: clamp(44px, 8.5vw, 108px); line-height: 0.95; font-weight: 700; opacity: 0; }
+  .hero h1.show{ animation: heroIn .9s var(--ease) forwards; }
+  @keyframes heroIn{ from{opacity:0; transform: translateY(24px);} to{opacity:1; transform:translateY(0);} }
+
+  .hero .role{ font-family: 'Space Grotesk', sans-serif; font-size: clamp(17px, 2.1vw, 23px); color: var(--text-dim); margin-top: 14px; font-weight: 500; opacity: 0; }
+  .hero .role.show{ animation: heroIn .9s var(--ease) .15s forwards; }
+  .hero .role span{ color: var(--copper); }
+
+  .hero .tagline{
+    max-width: 560px;
+    margin-top: 22px;
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.7;
+    opacity: 0;
+  }
+  .hero .tagline.show{ animation: heroIn .9s var(--ease) .3s forwards; }
+
+  .scroll-cue{
+    position: absolute; bottom: 48px; left: calc(10vw + 56px);
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.16em; color: var(--text-dim);
+    opacity: 0; animation: heroIn .9s var(--ease) .9s forwards; z-index: 2;
+  }
+  .scroll-cue .bar{ width: 1px; height: 22px; background: var(--text-dim); overflow: hidden; position: relative; }
+  .scroll-cue .bar::after{ content:''; position: absolute; top: -100%; left: 0; right: 0; height: 100%; background: var(--copper); animation: cueDrop 1.6s ease-in-out infinite; }
+  @keyframes cueDrop{ 0%{top:-100%;} 60%{top:100%;} 100%{top:100%;} }
+
+  /* ---------- about ---------- */
+  .about-layout{ display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start; }
+  .about-photo{
+    flex: 0 0 200px;
+    width: 200px; height: 260px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    background: var(--bg-panel);
+  }
+  .about-photo img{
+    width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) sepia(0.35) hue-rotate(-12deg) saturate(1.6) contrast(1.05) brightness(0.85);
+    transition: transform .6s var(--ease);
+  }
+  .about-photo:hover img{ transform: scale(1.05); }
+  .about-main{ flex: 1 1 380px; min-width: 280px; }
+
+  .spec-card{
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    max-width: 640px;
+    padding: 32px;
+    position: relative;
+  }
+  .spec-card::before{ content:''; position: absolute; top: 14px; left: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--copper); box-shadow: 0 0 6px rgba(227,166,74,.8); }
+  .spec-row{ display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .spec-row:last-of-type{ border-bottom: none; }
+  .spec-row .k{ font-family:'IBM Plex Mono', monospace; color: var(--text-dim); font-size: 11px; letter-spacing:.1em; text-transform: uppercase; padding-top: 2px; }
+  .spec-row .v{ color: var(--text); }
+  .about-bio{ max-width: 640px; color: var(--text-dim); font-size: 16px; line-height: 1.75; margin-top: 22px; }
+
+  /* ---------- research (stacked cards) ---------- */
+  .research{ min-height: 175vh; padding-top: 130px; align-items: flex-start; }
+  .stack{ width: 100%; max-width: 760px; }
+  .stack-card{
+    position: sticky;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 34px 36px;
+    margin-bottom: 46px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.35);
+    will-change: transform;
+  }
+  .stack-card:nth-child(1){ top: 108px; z-index: 1; }
+  .stack-card:nth-child(2){ top: 148px; z-index: 2; }
+  .stack-card .card-tag{ font-family:'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: var(--copper); margin-bottom: 6px; }
+  .stack-card .card-dates{ font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); margin-bottom: 14px; }
+  .stack-card h3{ font-size: 21px; margin-bottom: 6px; }
+  .stack-card .card-meta{ font-size: 13px; color: var(--signal); margin-bottom: 14px; }
+  .stack-card p{ color: var(--text-dim); font-size: 14.5px; line-height: 1.7; margin: 0; }
+
+  @media (max-width: 700px){
+    .research{ min-height: auto; }
+    .stack-card{ position: relative; top: auto !important; margin-bottom: 20px; }
+  }
+
+  /* ---------- skills ---------- */
+  .skills-grid{ width: 100%; max-width: 720px; }
+  .skill-row{ margin-bottom: 26px; }
+  .skill-head{ display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+  .skill-head .readout{ color: var(--signal); }
+  .skill-track{ height: 7px; background: var(--bg-panel-2); border-radius: 4px; overflow: hidden; position: relative; }
+  .skill-fill{ height: 100%; width: 0%; border-radius: 4px; background: linear-gradient(90deg, var(--copper-dim), var(--copper)); transition: width 1.1s var(--ease); }
+  .skills-note{ font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); margin-top: 8px; max-width: 640px; }
+
+  /* ---------- coursework (component list) ---------- */
+  .bom{ width: 100%; max-width: 760px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .bom-row{ display: grid; grid-template-columns: 64px 1fr 120px; gap: 14px; padding: 14px 20px; align-items: center; border-bottom: 1px solid var(--line); }
+  .bom-row:last-child{ border-bottom: none; }
+  .bom-row.head{ background: var(--bg-panel-2); }
+  .bom-row.head span{ font-family:'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
+  .bom-row:not(.head){ background: var(--bg-panel); }
+  .bom-des{ font-family:'IBM Plex Mono', monospace; font-size: 13px; color: var(--copper); }
+  .bom-name{ font-size: 14px; color: var(--text); }
+  .bom-cat{ font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); text-align: right; }
+  .coursework-intro{ max-width: 680px; color: var(--text-dim); font-size: 15px; line-height: 1.7; margin-bottom: 28px; }
+
+  /* ---------- contact (pinout) ---------- */
+  .pinout{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; max-width: 800px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .pin{ background: var(--bg-panel); padding: 26px 22px; text-decoration: none; color: var(--text); display: block; transition: background .3s var(--ease); }
+  .pin:hover{ background: var(--bg-panel-2); }
+  .pin .pin-num{ font-family:'IBM Plex Mono', monospace; font-size: 10px; color: var(--copper); letter-spacing: .1em; }
+  .pin .pin-label{ font-family:'Space Grotesk', sans-serif; font-size: 16px; margin-top: 8px; font-weight: 500; }
+  .pin .pin-value{ font-family:'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-dim); margin-top: 4px; word-break: break-word; }
+
+  .foot-note{ margin-top: 40px; font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); letter-spacing: .08em; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: .001s !important; transition-duration: .001s !important; }
+    .scanline{ display: none; }
+  }
+
+  :focus-visible{ outline: 2px solid var(--signal); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+  <div class="bg-glow" id="bgGlow"></div>
+  <div class="scanline"></div>
+
+  <div class="trace-rail">
+    <div class="trace-track"></div>
+    <div class="trace-fill" id="traceFill"></div>
+    <div class="trace-pulse" id="tracePulse"></div>
+    <button class="trace-node" style="top:0%"   data-target="hero"><span class="node-label">BOOT</span></button>
+    <button class="trace-node" style="top:20%"  data-target="about"><span class="node-label">ABOUT</span></button>
+    <button class="trace-node" style="top:40%"  data-target="research"><span class="node-label">RESEARCH</span></button>
+    <button class="trace-node" style="top:60%"  data-target="skills"><span class="node-label">SKILLS</span></button>
+    <button class="trace-node" style="top:80%"  data-target="coursework"><span class="node-label">COURSEWORK</span></button>
+    <button class="trace-node" style="top:100%" data-target="contact"><span class="node-label">CONTACT</span></button>
+  </div>
+
+  <div class="mobile-progress"><div class="mobile-progress-fill" id="mobileProgressFill"></div></div>
+
+  <main>
+
+    <section class="section hero" id="hero">
+      <canvas class="hero-canvas" id="heroCanvas"></canvas>
+      <div class="hero-content">
+        <div class="boot-line" id="boot1">&gt; INITIALIZING PORTFOLIO...</div>
+        <div class="boot-line" id="boot2">&gt; PROFILE: SERGIO GONZALEZ</div>
+        <div class="boot-line" id="boot3">&gt; SIGNAL LOCKED</div>
+        <h1 id="heroTitle">SERGIO GONZALEZ</h1>
+        <p class="role" id="heroRole">Electrical &amp; Electronics Engineering — <span>University of Florida</span></p>
+        <p class="tagline" id="heroTagline">Undergraduate researcher working on oscillator circuits for AlN NEMS/MEMS resonators — trying to understand how designs actually behave once they leave the simulator.</p>
+      </div>
+      <div class="scroll-cue"><div class="bar"></div>SCROLL</div>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="eyebrow reveal">01 · ABOUT</div>
+      <div class="about-layout">
+        <div class="about-photo reveal d1 tilt">
+          <img src="https://static.wixstatic.com/media/2d6315_6cc69f074b76465f9417049ead153e99~mv2.jpg/v1/fill/w_600,h_400,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/Professional%20Headshot%20(Jan26)_JPG.jpg" alt="Sergio Gonzalez" loading="lazy">
+        </div>
+        <div class="about-main">
+          <div class="spec-card reveal d2">
+            <div class="spec-row"><div class="k">Name</div><div class="v">Sergio Gonzalez</div></div>
+            <div class="spec-row"><div class="k">Program</div><div class="v">BSEE, Electrical &amp; Electronics Engineering</div></div>
+            <div class="spec-row"><div class="k">School</div><div class="v">Herbert Wertheim College of Engineering, University of Florida</div></div>
+            <div class="spec-row"><div class="k">Timeline</div><div class="v">2025 – Present · expected May 2029</div></div>
+            <div class="spec-row"><div class="k">Based</div><div class="v">Gainesville, FL</div></div>
+          </div>
+          <p class="about-bio reveal d3">I'm interested in high-frequency circuits and microsystems — especially how a design's behavior in the real world diverges from its behavior in simulation. Most of my recent work has centered on oscillators and resonator-based systems, but I'm broadly curious about where hardware and computation meet in practical designs: modeling something, building it, testing it, and figuring out why it didn't work the way it was supposed to. Outside of engineering, I spend time with foreign languages and staying active.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section research" id="research">
+      <div class="eyebrow reveal">02 · RESEARCH</div>
+      <div class="stack">
+        <div class="stack-card tilt">
+          <div class="card-tag">CURRENT · OCT 2025 – PRESENT</div>
+          <h3>Adaptive Oscillator Design for AlN NEMS/MEMS Resonators</h3>
+          <div class="card-meta">PI: Prof. Philip Feng · Dept. of Electrical &amp; Computer Engineering, UF</div>
+          <p>Designing and testing an oscillator built around the actual physical behavior of an AlN NEMS/MEMS resonator rather than treating it as an ideal component — co-designing the feedback network to match the resonator's real motional parameters and parasitics. The work starts from a baseline equivalent-circuit model, then adjusts transconductance and feedback elements to study how startup margin and phase noise respond. I lead the circuit design and simulation, build and test prototypes, and document how each change shows up in measured performance.</p>
+        </div>
+        <div class="stack-card tilt">
+          <div class="card-tag">PAST · AUG 2024 – JUN 2025</div>
+          <h3>Environmental &amp; Ethical Costs of EV Battery Materials</h3>
+          <div class="card-meta">Independent literature review</div>
+          <p>A systematic review of the environmental and ethical trade-offs behind lithium and cobalt extraction for EV batteries — looking at environmental degradation, water use, and labor conditions in cobalt-producing regions. The goal was to synthesize existing evidence and identify where the literature agrees, where it's thin, and how sustainability is actually being measured.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section skills" id="skills">
+      <div class="eyebrow reveal">03 · SKILLS</div>
+      <div class="skills-grid">
+        <div class="skill-row reveal d1">
+          <div class="skill-head"><span>Circuit Simulation (LTSpice)</span><span class="readout" data-value="80">0%</span></div>
+          <div class="skill-track"><div class="skill-fill" data-fill="80"></div></div>
+        </div>
+        <div class="skill-row reveal d1">
+          <div class="skill-head"><span>RF &amp; Oscillator Design</span><span class="readout" data-value="70">0%</span></div>
+          <div class="skill-track"><div class="skill-fill" data-fill="70"></div></div>
+        </div>
+        <div class="skill-row reveal d2">
+          <div class="skill-head"><span>Programming (C++ / Python)</span><span class="readout" data-value="82">0%</span></div>
+          <div class="skill-track"><div class="skill-fill" data-fill="82"></div></div>
+        </div>
+        <div class="skill-row reveal d2">
+          <div class="skill-head"><span>FPGA &amp; Real-Time DSP</span><span class="readout" data-value="55">0%</span></div>
+          <div class="skill-track"><div class="skill-fill" data-fill="55"></div></div>
+        </div>
+        <div class="skill-row reveal d3">
+          <div class="skill-head"><span>Signal &amp; Systems Fundamentals</span><span class="readout" data-value="75">0%</span></div>
+          <div class="skill-track"><div class="skill-fill" data-fill="75"></div></div>
+        </div>
+      </div>
+      <p class="skills-note reveal d4">Bars are a rough, editable self-rating — not a formal metric. Adjust the data-fill values in the code to match how you'd actually rate yourself.</p>
+    </section>
+
+    <section class="section coursework" id="coursework">
+      <div class="eyebrow reveal">04 · COURSEWORK</div>
+      <p class="coursework-intro reveal d1">The math and physics sequence shaped how I think about oscillatory and field behavior; the programming and DSP courses turned that math into working circuits and code.</p>
+      <div class="bom reveal d2">
+        <div class="bom-row head"><span>Ref</span><span>Course</span><span style="text-align:right;">Category</span></div>
+        <div class="bom-row"><div class="bom-des">R1</div><div class="bom-name">Calculus II</div><div class="bom-cat">Math</div></div>
+        <div class="bom-row"><div class="bom-des">R2</div><div class="bom-name">Calculus III</div><div class="bom-cat">Math</div></div>
+        <div class="bom-row"><div class="bom-des">C1</div><div class="bom-name">Differential Equations</div><div class="bom-cat">Math</div></div>
+        <div class="bom-row"><div class="bom-des">L1</div><div class="bom-name">Physics I</div><div class="bom-cat">Physics</div></div>
+        <div class="bom-row"><div class="bom-des">L2</div><div class="bom-name">Physics II</div><div class="bom-cat">Physics</div></div>
+        <div class="bom-row"><div class="bom-des">U1</div><div class="bom-name">Programming for Electrical Engineering I (C++/Python)</div><div class="bom-cat">Programming</div></div>
+        <div class="bom-row"><div class="bom-des">U2</div><div class="bom-name">Real-Time DSP Applications (audited)</div><div class="bom-cat">DSP / FPGA</div></div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact">
+      <div class="eyebrow reveal">05 · CONTACT</div>
+      <div class="pinout reveal d1">
+        <a class="pin" href="mailto:sergio.gonzalezt@ufl.edu">
+          <div class="pin-num">PIN 01</div>
+          <div class="pin-label">Email</div>
+          <div class="pin-value">sergio.gonzalezt@ufl.edu</div>
+        </a>
+        <a class="pin" href="tel:+13524502974">
+          <div class="pin-num">PIN 02</div>
+          <div class="pin-label">Phone</div>
+          <div class="pin-value">+1 (352) 450-2974</div>
+        </a>
+        <a class="pin" href="https://www.linkedin.com/in/sergiogonzaleztru" target="_blank" rel="noopener">
+          <div class="pin-num">PIN 03</div>
+          <div class="pin-label">LinkedIn</div>
+          <div class="pin-value">linkedin.com/in/sergiogonzaleztru</div>
+        </a>
+        <a class="pin" href="https://docs.google.com/document/d/161CGmjauVcaIHH0bSv6gN43sKRoACIdU/edit?usp=sharing" target="_blank" rel="noopener">
+          <div class="pin-num">PIN 04</div>
+          <div class="pin-label">Resume</div>
+          <div class="pin-value">Download</div>
+        </a>
+      </div>
+      <div class="foot-note">© <span id="year"></span> SERGIO GONZALEZ — BUILT ON SIGNAL</div>
+    </section>
+
+  </main>
+
+<script>
+(function(){
+  document.getElementById('year').textContent = new Date().getFullYear();
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* boot sequence */
+  if(reduceMotion){
+    document.querySelectorAll('.boot-line, .hero h1, .hero .role, .hero .tagline').forEach(function(el){ el.classList.add('show'); el.style.opacity = 1; });
+  } else {
+    setTimeout(function(){ document.getElementById('boot1').classList.add('show'); }, 150);
+    setTimeout(function(){ document.getElementById('boot2').classList.add('show'); }, 500);
+    setTimeout(function(){ document.getElementById('boot3').classList.add('show'); }, 850);
+    setTimeout(function(){ document.getElementById('heroTitle').classList.add('show'); }, 1150);
+    setTimeout(function(){ document.getElementById('heroRole').classList.add('show'); }, 1300);
+    setTimeout(function(){ document.getElementById('heroTagline').classList.add('show'); }, 1450);
+  }
+
+  /* reveal on scroll */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ entry.target.classList.add('in-view'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.2 });
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in-view'); });
+  }
+
+  /* skill bar fill + count-up */
+  var skillRows = document.querySelectorAll('.skill-row');
+  if('IntersectionObserver' in window){
+    var skillIo = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          var fill = entry.target.querySelector('.skill-fill');
+          var readout = entry.target.querySelector('.readout');
+          var target = parseInt(fill.getAttribute('data-fill'), 10);
+          fill.style.width = target + '%';
+          if(reduceMotion){
+            readout.textContent = target + '%';
+          } else {
+            var current = 0;
+            var step = function(){
+              current += Math.max(1, Math.round((target - current) * 0.12));
+              if(current >= target){ readout.textContent = target + '%'; return; }
+              readout.textContent = current + '%';
+              requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          }
+          skillIo.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.4 });
+    skillRows.forEach(function(row){ skillIo.observe(row); });
+  }
+
+  /* active section -> active node */
+  var sections = document.querySelectorAll('.section');
+  var nodes = document.querySelectorAll('.trace-node');
+  if('IntersectionObserver' in window){
+    var sectionIo = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          nodes.forEach(function(n){ n.classList.toggle('active', n.getAttribute('data-target') === entry.target.id); });
+        }
+      });
+    }, { threshold: 0, rootMargin: '-45% 0px -45% 0px' });
+    sections.forEach(function(s){ sectionIo.observe(s); });
+  }
+
+  nodes.forEach(function(node){
+    node.addEventListener('click', function(){
+      var target = document.getElementById(node.getAttribute('data-target'));
+      if(target){ target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); }
+    });
+  });
+
+  /* scroll progress -> trace fill + pulse + mobile bar + bg parallax */
+  var traceFill = document.getElementById('traceFill');
+  var tracePulse = document.getElementById('tracePulse');
+  var mobileFill = document.getElementById('mobileProgressFill');
+  var bgGlow = document.getElementById('bgGlow');
+  var ticking = false;
+
+  function updateProgress(){
+    var doc = document.documentElement;
+    var scrollTop = window.pageYOffset || doc.scrollTop || 0;
+    var max = (doc.scrollHeight - window.innerHeight);
+    var progress = max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0;
+    var pct = (progress * 100).toFixed(2) + '%';
+    if(traceFill){ traceFill.style.height = pct; }
+    if(tracePulse){ tracePulse.style.top = pct; }
+    if(mobileFill){ mobileFill.style.width = pct; }
+    if(bgGlow && !reduceMotion){ bgGlow.style.transform = 'translateY(' + (progress * -70) + 'px)'; }
+    ticking = false;
+  }
+  window.addEventListener('scroll', function(){
+    if(!ticking){ requestAnimationFrame(updateProgress); ticking = true; }
+  }, { passive: true });
+  updateProgress();
+
+  /* cursor glow */
+  if(!reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+    var glow = document.createElement('div');
+    glow.className = 'cursor-glow';
+    document.body.appendChild(glow);
+    var mx = window.innerWidth/2, my = window.innerHeight/2, gx = mx, gy = my;
+    window.addEventListener('mousemove', function(e){ mx = e.clientX; my = e.clientY; });
+    (function loop(){
+      gx += (mx - gx) * 0.12;
+      gy += (my - gy) * 0.12;
+      glow.style.transform = 'translate(' + gx + 'px,' + gy + 'px)';
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* tilt on cards */
+  if(!reduceMotion){
+    document.querySelectorAll('.tilt').forEach(function(el){
+      el.style.transition = 'transform .25s ' + 'cubic-bezier(.22,.61,.36,1)';
+      el.style.transformStyle = 'preserve-3d';
+      el.addEventListener('mousemove', function(e){
+        var rect = el.getBoundingClientRect();
+        var px = (e.clientX - rect.left) / rect.width - 0.5;
+        var py = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = 'perspective(800px) rotateX(' + (-py * 5) + 'deg) rotateY(' + (px * 5) + 'deg)';
+      });
+      el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
+    });
+  }
+
+  /* hero canvas: interactive wave-grid */
+  var canvas = document.getElementById('heroCanvas');
+  if(canvas && canvas.getContext){
+    var ctx = canvas.getContext('2d');
+    var hero = canvas.parentElement;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var width = 0, height = 0;
+    var mouse = { x: -9999, y: -9999 };
+    var t = 0;
+    var spacing = 36;
+
+    function resizeCanvas(){
+      width = hero.clientWidth;
+      height = hero.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    hero.addEventListener('mousemove', function(e){
+      var rect = hero.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
+    hero.addEventListener('mouseleave', function(){ mouse.x = -9999; mouse.y = -9999; });
+
+    function drawFrame(){
+      ctx.clearRect(0, 0, width, height);
+      var cols = Math.ceil(width / spacing) + 1;
+      var rows = Math.ceil(height / spacing) + 1;
+      for(var i = 0; i < cols; i++){
+        for(var j = 0; j < rows; j++){
+          var x = i * spacing;
+          var y0 = j * spacing;
+          var wavePhase = (x * 0.018) + t;
+          var wave = Math.sin(wavePhase) * 9;
+          var y = y0 + wave;
+          var dx = mouse.x - x;
+          var dy = mouse.y - y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          var influence = Math.max(0, 1 - dist / 150);
+          var r = 1.2 + influence * 1.9;
+          var baseAlpha = 0.08 + 0.16 * ((Math.sin(wavePhase) + 1) / 2);
+          var alpha = Math.min(1, baseAlpha + influence * 0.55);
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(227,166,74,' + alpha + ')';
+          ctx.arc(x, y - influence * 5, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if(!reduceMotion){ t += 0.012; requestAnimationFrame(drawFrame); }
+    }
+    drawFrame();
+  }
+})();
+</script>
+
+</body>
+</html>
